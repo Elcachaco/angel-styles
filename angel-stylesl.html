@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ANGEL STYLES - Gestión de Inventario</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --oro: #d4af37;
+            --negro: #0a0a0a;
+            --gris: #1a1a1a;
+            --blanco: #ffffff;
+            --verde: #25d366;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: var(--negro);
+            color: var(--blanco);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .header-angel { text-align: center; padding: 20px; display: flex; justify-content: center; align-items: center; gap: 20px; }
+        .header-angel h1 { font-size: 2.5rem; letter-spacing: 5px; text-shadow: 0 0 15px var(--oro); }
+        .alas { font-size: 50px; color: var(--oro); }
+
+        .container { max-width: 1000px; margin: 0 auto; }
+
+        .card {
+            background: var(--gris);
+            padding: 25px;
+            border-radius: 15px;
+            border: 1px solid var(--oro);
+            margin-bottom: 30px;
+        }
+
+        h2 { color: var(--oro); border-bottom: 1px solid #333; padding-bottom: 10px; }
+
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 15px; }
+
+        label { display: block; margin-bottom: 5px; font-size: 14px; color: var(--oro); }
+
+        input, select, textarea {
+            width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #444;
+            background: #252525; color: white; box-sizing: border-box;
+        }
+
+        .btn-siguiente {
+            background: var(--oro); color: black; font-weight: bold; border: none;
+            padding: 15px; width: 100%; border-radius: 8px; cursor: pointer; font-size: 1.1rem; margin-top: 10px;
+        }
+
+        .pedido-card { background: #222; border: 1px solid #444; padding: 15px; border-radius: 10px; margin-bottom: 10px; }
+        .pedido-header { display: flex; justify-content: space-between; align-items: center; }
+        .btn-abrir { background: #444; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; }
+        .btn-entrega { background: var(--verde); color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; }
+        
+        .detalle-contenido { display: none; margin-top: 15px; padding-top: 15px; border-top: 1px dashed var(--oro); font-size: 14px; }
+
+        .tabla-pedidos { width: 100%; border-collapse: collapse; }
+        .tabla-pedidos th, .tabla-pedidos td { padding: 12px; border: 1px solid #333; text-align: left; font-size: 13px; }
+        .tabla-pedidos th { background: #222; color: var(--oro); }
+
+        .stats-container { display: grid; grid-template-columns: 1fr 1.5fr; gap: 20px; align-items: start; }
+        .total-badge { font-size: 2.2rem; color: var(--verde); text-align: center; font-weight: bold; margin-top: 10px; }
+        
+        #lista-stock { font-size: 13px; max-height: 250px; overflow-y: auto; padding-right: 10px; }
+        .stock-item { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid #333; }
+    </style>
+</head>
+<body>
+
+<div class="header-angel">
+    <span class="alas">🕊️</span>
+    <h1>ANGEL STYLES</h1>
+    <span class="alas">🕊️</span>
+</div>
+
+<div class="container">
+    
+    <div class="card">
+        <h2>📊 Inventario y Ventas Reales</h2>
+        <div class="stats-container">
+            <div>
+                <p style="color:var(--oro); font-weight:bold;">📦 Stock en Bodega</p>
+                <div id="lista-stock"></div>
+                <p style="text-align:center; margin-top:20px;">VENTAS TOTALES</p>
+                <div id="dineroTotal" class="total-badge">$0</div>
+            </div>
+            <div>
+                <canvas id="graficaVentas" height="250"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Registro de Pedido</h2>
+        <div class="grid">
+            <div>
+                <label>1. Nombre del Cliente</label>
+                <input type="text" id="nombre">
+            </div>
+            <div>
+                <label>2. Dirección</label>
+                <input type="text" id="direccion">
+            </div>
+            <div>
+                <label>3. Localidad</label>
+                <input type="text" id="localidad">
+            </div>
+            <div>
+                <label>4. Número de contacto</label>
+                <input type="tel" id="contacto" placeholder="573...">
+            </div>
+            <div>
+                <label>5. Contacto de respaldo</label>
+                <input type="tel" id="respaldo">
+            </div>
+            <div>
+                <label>6. Fecha del pedido</label>
+                <input type="date" id="f_pedido">
+            </div>
+            <div>
+                <label>7. Fecha de entrega</label>
+                <input type="date" id="f_entrega">
+            </div>
+            <div>
+                <label>Forma de Pago</label>
+                <input type="text" id="pago" placeholder="Efectivo / Transferencia">
+            </div>
+        </div>
+
+        <label>8. Seleccione Categoría</label>
+        <select id="categoria" onchange="cargarArticulos()">
+            <option value="">-- Seleccionar --</option>
+            <option value="camisetas">👕 Camisetas</option>
+            <option value="blusas">👚 Blusas</option>
+            <option value="jeans">👖 Jeans y pantalones</option>
+            <option value="shorts">🩳 Shorts</option>
+            <option value="chaquetas">🧥 Chaquetas y buzos</option>
+            <option value="vestidos">👗 Vestidos</option>
+        </select>
+
+        <label style="margin-top:15px;">Seleccione Artículo</label>
+        <select id="articulo">
+            <option value="">-- Primero elige categoría --</option>
+        </select>
+
+        <div class="grid" style="margin-top:15px;">
+            <div>
+                <label>Talla</label>
+                <input type="text" id="talla">
+            </div>
+            <div>
+                <label>Cantidad</label>
+                <input type="number" id="cantidad" value="1">
+            </div>
+            <div>
+                <label>Color</label>
+                <input type="text" id="color">
+            </div>
+            <div>
+                <label>Precio Total</label>
+                <input type="number" id="precio">
+            </div>
+        </div>
+
+        <label>Observaciones</label>
+        <textarea id="obs"></textarea>
+
+        <label style="margin-top:15px;">Seleccione Mensajero</label>
+        <select id="mensajero">
+            <option value="Julian osorio|3133447175">Julian osorio (3133447175)</option>
+            <option value="Angel david|3043223642">Angel david (3043223642)</option>
+        </select>
+
+        <button class="btn-siguiente" onclick="procesarPedido()">SIGUIENTE (ENVIAR MENSAJES)</button>
+    </div>
+
+    <h2>📦 Pedidos Pendientes</h2>
+    <div id="lista-pendientes"></div>
+
+    <h2 style="color: var(--verde);">✅ Historial de Entregados</h2>
+    <div class="card">
+        <table class="tabla-pedidos">
+            <thead>
+                <tr>
+                    <th>Fecha</th>
+                    <th>Cliente</th>
+                    <th>Producto</th>
+                    <th>Precio</th>
+                </tr>
+            </thead>
+            <tbody id="lista-entregados"></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    // Inventario base (puedes cambiar las cantidades aquí)
+    const inventario = {
+        camisetas: { "Camiseta básica": 10, "Camiseta Medellín": 15, "Camiseta Oversize": 8 },
+        blusas: { "Blusa Tropical": 12, "Blusa Casual": 10, "Blusa Crop": 20 },
+        jeans: { "Jean Clásico": 10, "Jean Skinny": 15, "Jean Cargo": 5 },
+        shorts: { "Short Casual": 12, "Short Jean": 8 },
+        chaquetas: { "Chaqueta Denim": 5, "Hoodie Urbano": 10 },
+        vestidos: { "Vestido Fresco": 7, "Vestido Elegante": 4 }
+    };
+
+    let bdPedidos = JSON.parse(localStorage.getItem('angel_db_v2')) || [];
+    let myChart = null;
+
+    // CARGAR ARTÍCULOS SEGÚN CATEGORÍA (CORREGIDO)
+    function cargarArticulos() {
+        const cat = document.getElementById('categoria').value;
+        const artSelect = document.getElementById('articulo');
+        artSelect.innerHTML = '<option value="">-- Seleccione un producto --</option>';
+        
+        if(cat && inventario[cat]) {
+            Object.keys(inventario[cat]).forEach(p => {
+                artSelect.add(new Option(`${p} (Stock: ${inventario[cat][p]})`, p));
+            });
+        }
+    }
+
+    function procesarPedido() {
+        const mData = document.getElementById('mensajero').value.split('|');
+        const p = {
+            id: Date.now(),
+            cliente: document.getElementById('nombre').value,
+            dir: document.getElementById('direccion').value,
+            loc: document.getElementById('localidad').value,
+            tel: document.getElementById('contacto').value,
+            resp: document.getElementById('respaldo').value,
+            fP: document.getElementById('f_pedido').value,
+            fE: document.getElementById('f_entrega').value,
+            cat: document.getElementById('categoria').value,
+            art: document.getElementById('articulo').value,
+            talla: document.getElementById('talla').value,
+            cant: parseInt(document.getElementById('cantidad').value),
+            color: document.getElementById('color').value,
+            total: document.getElementById('precio').value,
+            pago: document.getElementById('pago').value,
+            obs: document.getElementById('obs').value,
+            mNom: mData[0], mTel: mData[1],
+            estado: 'pendiente'
+        };
+
+        if(!p.cliente || !p.art) { alert("Por favor llena el nombre y elige un artículo"); return; }
+
+        const txtCliente = `ANGEL STYLES\n\nEstimado(a) cliente:\nLe informamos que su pedido ha sido confirmado...\n\nProducto: ${p.art}\nTotal: ${p.total}`;
+        const txtMensajero = `Pedido para entregar de ANGEL STYLES:\n\n👤 Cliente: ${p.cliente}\n📍 Dir: ${p.dir}\n💰 Cobrar: ${p.total}`;
+
+        bdPedidos.push(p);
+        guardarYActualizar();
+
+        window.open(`https://wa.me/${p.tel}?text=${encodeURIComponent(txtCliente)}`, '_blank');
+        setTimeout(() => {
+            window.open(`https://wa.me/57${p.mTel}?text=${encodeURIComponent(txtMensajero)}`, '_blank');
+        }, 500);
+    }
+
+    function togglePedido(id) {
+        const div = document.getElementById(`det-${id}`);
+        div.style.display = (div.style.display === 'block') ? 'none' : 'block';
+    }
+
+    function marcarEntregado(id) {
+        const idx = bdPedidos.findIndex(x => x.id === id);
+        const p = bdPedidos[idx];
+        
+        // Descontar del inventario real
+        if(inventario[p.cat] && inventario[p.cat][p.art]) {
+            inventario[p.cat][p.art] -= p.cant;
+        }
+
+        bdPedidos[idx].estado = 'entregado';
+        guardarYActualizar();
+    }
+
+    function guardarYActualizar() {
+        localStorage.setItem('angel_db_v2', JSON.stringify(bdPedidos));
+        actualizarInterfaz();
+    }
+
+    function actualizarInterfaz() {
+        const listaP = document.getElementById('lista-pendientes');
+        const listaE = document.getElementById('lista-entregados');
+        const listaS = document.getElementById('lista-stock');
+        
+        listaP.innerHTML = ""; listaE.innerHTML = ""; listaS.innerHTML = "";
+        let sumaTotal = 0;
+        let conteoGrafica = { camisetas: 0, blusas: 0, jeans: 0, shorts: 0, chaquetas: 0, vestidos: 0 };
+
+        // Renderizar Stock Lateral
+        Object.keys(inventario).forEach(cat => {
+            Object.keys(inventario[cat]).forEach(prod => {
+                listaS.innerHTML += `<div class="stock-item"><span>${prod}</span> <b>${inventario[cat][prod]}</b></div>`;
+            });
+        });
+
+        bdPedidos.forEach(p => {
+            if(p.estado === 'pendiente') {
+                listaP.innerHTML += `
+                    <div class="pedido-card">
+                        <div class="pedido-header">
+                            <span><strong>${p.cliente}</strong> - ${p.art}</span>
+                            <div>
+                                <button class="btn-abrir" onclick="togglePedido(${p.id})">ABRIR</button>
+                                <button class="btn-entrega" onclick="marcarEntregado(${p.id})">ENTREGADO ✅</button>
+                            </div>
+                        </div>
+                        <div id="det-${p.id}" class="detalle-contenido">
+                            <p>📍 <strong>Dir:</strong> ${p.dir} | 📞 <strong>Tel:</strong> ${p.tel}</p>
+                            <p>👕 <strong>Producto:</strong> ${p.art} | Talla: ${p.talla} | Color: ${p.color}</p>
+                            <p>💰 <strong>Total:</strong> $${p.total} | 🚚 <strong>Mensajero:</strong> ${p.mNom}</p>
+                        </div>
+                    </div>`;
+            } else {
+                sumaTotal += parseFloat(p.total || 0);
+                conteoGrafica[p.cat]++;
+                listaE.innerHTML += `<tr><td>${p.fE}</td><td>${p.cliente}</td><td>${p.art}</td><td>$${p.total}</td></tr>`;
+            }
+        });
+
+        document.getElementById('dineroTotal').innerText = `$${sumaTotal.toLocaleString()}`;
+        renderGrafica(conteoGrafica);
+    }
+
+    function renderGrafica(datos) {
+        const ctx = document.getElementById('graficaVentas').getContext('2d');
+        if(myChart) myChart.destroy();
+        myChart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Camisetas', 'Blusas', 'Jeans', 'Shorts', 'Chaquetas', 'Vestidos'],
+                datasets: [{
+                    data: Object.values(datos),
+                    backgroundColor: ['#d4af37', '#ffffff', '#444', '#25d366', '#007bff', '#e74c3c'],
+                }]
+            },
+            options: { plugins: { legend: { position: 'bottom', labels: { color: 'white' } } } }
+        });
+    }
+
+    actualizarInterfaz();
+</script>
+
+</body>
+</html>
